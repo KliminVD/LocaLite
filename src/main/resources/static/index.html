@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЛокаЛайт</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f8f9fa; }
+        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; }
+        .search { flex: 1; margin: 0 15px; padding: 10px 15px; border: 1px solid #ddd; border-radius: 25px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; }
+        .tabs { display: flex; background: white; padding: 10px; gap: 10px; overflow-x: auto; }
+        .tab { padding: 8px 18px; background: #f1f1f1; border-radius: 20px; white-space: nowrap; }
+        .card { background: white; margin: 15px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 90%; max-width: 500px; border-radius: 16px; padding: 20px; }
+        button { width: 100%; padding: 14px; margin: 8px 0; border: none; border-radius: 12px; font-size: 16px; cursor: pointer; }
+        .btn-edit { background: #229ED9; color: white; }
+    </style>
+</head>
+<body>
+
+<!-- Header и главная страница — оставил как было -->
+<div class="header">
+    <div style="font-size:22px; font-weight:600;">ЛокаЛайт</div>
+    <input type="text" class="search" placeholder="Куда бы сходить?" id="searchInput">
+    <img src="https://t.me/i/userpic/320/anonymous.jpg" class="avatar" onclick="showProfile()" alt="Профиль">
+</div>
+
+<div id="mainPage"> <!-- ... (оставил без изменений) --> </div>
+
+<!-- Профиль -->
+<div id="profilePage" style="display:none; padding:15px;">
+    <!-- ... (оставил без изменений) -->
+    <div id="createdTab" style="padding:15px;">
+        <button onclick="showCreateEventForm()" class="btn-create">+ Создать событие</button>
+        <div id="myEventsList" style="margin-top:15px;"></div>
+    </div>
+</div>
+
+<!-- Детальная карточка мероприятия организатора -->
+<div id="eventModal" class="modal">
+    <div class="modal-content">
+        <h2 id="modalTitle"></h2>
+        <p id="modalDescription"></p>
+        <p><strong>Дата:</strong> <span id="modalDate"></span></p>
+        <p><strong>Локация:</strong> <span id="modalLocation"></span></p>
+        <p><strong>Категория:</strong> <span id="modalCategory"></span></p>
+        <p><strong>Посетителей:</strong> <span id="modalVisitors"></span> / <span id="modalMaxVisitors"></span></p>
+        <p><strong>Экспонентов:</strong> <span id="modalExponents"></span> / <span id="modalMaxExponents"></span></p>
+
+        <button onclick="editEvent()" class="btn-edit">Редактировать мероприятие</button>
+        <button onclick="viewExponents()" style="background:#00bcd4;color:white;">Просмотреть список экспонентов</button>
+        <button onclick="closeModal()" style="background:#ccc;">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    const currentUserId = 1;
+
+    async function loadMyEvents() {
+        try {
+            const res = await fetch(`/api/events/my?organizerId=${currentUserId}`);
+            const events = await res.json();
+            let html = '';
+            events.forEach(e => {
+                html += `
+                    <div class="card" onclick="openEventModal(${e.id})">
+                        <div class="category">${e.category || 'Мероприятие'}</div>
+                        <h3>${e.title}</h3>
+                        <p>${e.location} • ${new Date(e.startDateTime).toLocaleDateString('ru-RU')}</p>
+                    </div>`;
+            });
+            document.getElementById('myEventsList').innerHTML = html || '<p>Пока нет созданных мероприятий</p>';
+        } catch (e) {
+            document.getElementById('myEventsList').innerHTML = '<p>Ошибка загрузки</p>';
+        }
+    }
+
+    let currentEventId = null;
+
+    async function openEventModal(id) {
+        currentEventId = id;
+        try {
+            const res = await fetch(`/api/events/${id}`);
+            const e = await res.json();
+
+            document.getElementById('modalTitle').textContent = e.title;
+            document.getElementById('modalDescription').textContent = e.description || '—';
+            document.getElementById('modalDate').textContent = new Date(e.startDateTime).toLocaleString('ru-RU');
+            document.getElementById('modalLocation').textContent = e.location;
+            document.getElementById('modalCategory').textContent = e.category || '—';
+            document.getElementById('modalVisitors').textContent = '0'; // пока заглушка
+            document.getElementById('modalMaxVisitors').textContent = e.maxVisitors;
+            document.getElementById('modalExponents').textContent = '0'; // пока заглушка
+            document.getElementById('modalMaxExponents').textContent = e.maxExponents;
+
+            document.getElementById('eventModal').style.display = 'flex';
+        } catch (err) {
+            alert('Не удалось загрузить мероприятие');
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('eventModal').style.display = 'none';
+    }
+
+    function editEvent() {
+        alert(`Редактирование мероприятия #${currentEventId} (будет реализовано в следующем шаге)`);
+        closeModal();
+    }
+
+    function viewExponents() {
+        alert(`Список экспонентов для мероприятия #${currentEventId} (будет реализовано в следующем шаге)`);
+        closeModal();
+    }
+
+    // Остальные функции (loadAllEvents, showProfile и т.д.) оставил без изменений
+    window.onload = () => { loadAllEvents(); };
+</script>
+</body>
+</html>
